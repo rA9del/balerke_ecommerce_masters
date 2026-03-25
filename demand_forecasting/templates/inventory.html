@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inventory Recommender</title>
+    <style>
+      :root {
+        --bg: #f4efe7;
+        --paper: #fffdf8;
+        --ink: #182028;
+        --muted: #5c6773;
+        --line: #d7cfc2;
+        --accent: #0f766e;
+        --accent-soft: #d9f1ed;
+        --danger: #b42318;
+      }
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, #efe1c7 0, transparent 28%),
+          linear-gradient(135deg, #f4efe7, #ece7de 55%, #e6dfd5);
+      }
+      .page {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 20px 40px;
+      }
+      .hero {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 18px 55px rgba(24, 32, 40, 0.08);
+      }
+      .hero h1 {
+        margin: 0 0 8px;
+        font-size: 34px;
+      }
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+      .meta {
+        margin-top: 14px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .pill {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 20px;
+        margin-top: 20px;
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 20px;
+        box-shadow: 0 14px 40px rgba(24, 32, 40, 0.06);
+      }
+      label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      input, select, button {
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        padding: 12px 14px;
+        font-size: 15px;
+        background: #fff;
+        color: var(--ink);
+      }
+      .field {
+        margin-bottom: 14px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      button {
+        background: var(--accent);
+        color: white;
+        border: none;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .error {
+        margin-bottom: 14px;
+        color: var(--danger);
+        background: #fff2f0;
+        border: 1px solid #f7c2bc;
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .stat {
+        background: #faf6ef;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .stat strong {
+        display: block;
+        font-size: 24px;
+        margin-top: 4px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      td {
+        padding: 10px 0;
+        border-bottom: 1px solid #eee4d5;
+        vertical-align: top;
+      }
+      td:first-child {
+        color: var(--muted);
+        width: 42%;
+      }
+      .weekly {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      .weekly span {
+        background: #faf6ef;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 7px 10px;
+        font-size: 13px;
+      }
+      @media (max-width: 920px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          grid-template-columns: 1fr;
+        }
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <section class="hero">
+        <h1>Inventory Recommender</h1>
+        <p>Web interface for inferencing the best inventory recommendations model. Recommended retrain interval: 24 hours</p>
+        <div class="meta">
+          <span class="pill">model: {{ model_meta.model }}</span>
+          <span class="pill">preset: {{ model_meta.feature_preset }}</span>
+          <span class="pill">target: {{ model_meta.target_mode }}</span>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="card">
+          <form method="post" action="/recommend">
+            <div class="field">
+              <label for="product_id">Product</label>
+              <select id="product_id" name="product_id" required>
+                {% for product in products %}
+                <option value="{{ product.product_id }}" {% if form_values.product_id == product.product_id %}selected{% endif %}>{{ product.label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="as_of_date">Decision Date</label>
+              <input id="as_of_date" type="date" name="as_of_date" min="{{ min_date }}" max="{{ max_date }}" value="{{ form_values.as_of_date }}">
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="current_stock">Current Stock</label>
+                <input id="current_stock" type="number" step="0.01" min="0" name="current_stock" value="{{ form_values.current_stock }}">
+              </div>
+              <div class="field">
+                <label for="lead_time_weeks">Lead Time, weeks</label>
+                <input id="lead_time_weeks" type="number" min="1" name="lead_time_weeks" value="{{ form_values.lead_time_weeks }}">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="service_level">Service Level</label>
+              <input id="service_level" type="number" min="0.01" max="0.9999" step="0.01" name="service_level" value="{{ form_values.service_level }}">
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="unit_shortage_cost">Shortage Cost</label>
+                <input id="unit_shortage_cost" type="number" step="0.01" min="0" name="unit_shortage_cost" value="{{ form_values.unit_shortage_cost }}">
+              </div>
+              <div class="field">
+                <label for="unit_holding_cost">Holding Cost</label>
+                <input id="unit_holding_cost" type="number" step="0.01" min="0" name="unit_holding_cost" value="{{ form_values.unit_holding_cost }}">
+              </div>
+            </div>
+
+            <button type="submit">Run Inference</button>
+          </form>
+        </section>
+
+        <section class="card">
+          {% if error %}
+          <div class="error">{{ error }}</div>
+          {% endif %}
+
+          {% if result %}
+          <div class="stats">
+            <div class="stat">
+              Recommended Order
+              <strong>{{ "%.2f"|format(result.recommended_order) }}</strong>
+            </div>
+            <div class="stat">
+              Forecast Total
+              <strong>{{ "%.2f"|format(result.forecast_total) }}</strong>
+            </div>
+            <div class="stat">
+              Stockout Risk Now
+              <strong>{{ "%.1f"|format(result.stockout_risk_now * 100) }}%</strong>
+            </div>
+          </div>
+
+          <table>
+            <tr><td>Forecast Interval</td><td>{{ "%.2f"|format(result.forecast_interval_low) }} to {{ "%.2f"|format(result.forecast_interval_high) }}</td></tr>
+            <tr><td>Order Range</td><td>{{ "%.2f"|format(result.order_range_low) }} to {{ "%.2f"|format(result.order_range_high) }}</td></tr>
+            <tr><td>Safety Stock</td><td>{{ "%.2f"|format(result.safety_stock) }}</td></tr>
+            <tr><td>Reorder Point</td><td>{{ "%.2f"|format(result.reorder_point) }}</td></tr>
+            <tr><td>Demand Bucket</td><td>{{ result.demand_bucket }}</td></tr>
+            <tr><td>Risk Flag</td><td>{{ result.risk_flag }}</td></tr>
+            <tr><td>Stockout Risk After Order</td><td>{{ "%.1f"|format(result.stockout_risk_after_order * 100) }}%</td></tr>
+            <tr><td>Expected Lost Sales Now</td><td>{{ "%.2f"|format(result.expected_lost_sales_now) }}</td></tr>
+            <tr><td>Expected Lost Sales After Order</td><td>{{ "%.2f"|format(result.expected_lost_sales_after_order) }}</td></tr>
+            <tr><td>Expected Excess After Order</td><td>{{ "%.2f"|format(result.expected_excess_after_order) }}</td></tr>
+            <tr><td>Proxy Cost Now</td><td>{{ "%.2f"|format(result.proxy_cost_now) if result.proxy_cost_now is not none else "n/a" }}</td></tr>
+            <tr><td>Proxy Cost After Order</td><td>{{ "%.2f"|format(result.proxy_cost_after_order) if result.proxy_cost_after_order is not none else "n/a" }}</td></tr>
+          </table>
+
+          <div class="weekly">
+            {% for value in result.forecast_weekly %}
+            <span>week {{ loop.index }}: {{ "%.2f"|format(value) }}</span>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p>Select a product and run inference. The result panel will show forecast, interval, recommended order, and risk outputs.</p>
+          {% endif %}
+        </section>
+      </div>
+    </div>
+  </body>
+</html>
